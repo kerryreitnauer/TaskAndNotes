@@ -714,106 +714,47 @@
         function renderTaskFolders() {
             const container = document.getElementById('taskFolders');
             container.innerHTML = taskFolders.map(folder => `
-                <button class="folder-tab ${folder === currentTaskFolder ? 'active' : ''}" onclick="switchTaskFolder('${folder}')" onmouseenter="showFolderActions(this, '${folder}')" onmouseleave="hideFolderActions(this)">
+                <div class="folder-tab ${folder === currentTaskFolder ? 'active' : ''}" onclick="switchTaskFolder('${folder}', event)">
                     <span>${folder === 'default' ? 'General' : folder}</span>
-                </button>
+                    ${folder !== 'default' ? `
+                    <div class="folder-actions">
+                        <button class="folder-icon-btn folder-icon-btn-edit" title="Edit folder" data-folder="${folder}">✏️</button>
+                        <button class="folder-icon-btn folder-icon-btn-delete" title="Delete folder" data-folder="${folder}">🗑️</button>
+                    </div>
+                    ` : ''}
+                </div>
             `).join('');
         }
 
         function renderNoteFolders() {
             const container = document.getElementById('noteFolders');
             container.innerHTML = noteFolders.map(folder => `
-                <button class="folder-tab ${folder === currentNoteFolder ? 'active' : ''}" onclick="switchNoteFolder('${folder}')" onmouseenter="showNoteFolderActions(this, '${folder}')" onmouseleave="hideNoteFolderActions(this)">
+                <div class="folder-tab ${folder === currentNoteFolder ? 'active' : ''}" onclick="switchNoteFolder('${folder}', event)">
                     <span>${folder === 'default' ? 'General' : folder}</span>
-                </button>
+                    ${folder !== 'default' ? `
+                    <div class="folder-actions">
+                        <button class="folder-icon-btn folder-icon-btn-edit" title="Edit folder" data-folder="${folder}">✏️</button>
+                        <button class="folder-icon-btn folder-icon-btn-delete" title="Delete folder" data-folder="${folder}">🗑️</button>
+                    </div>
+                    ` : ''}
+                </div>
             `).join('');
         }
 
-        function showFolderActions(element, folder) {
-            if (folder === 'default') return;
-            
-            // Remove any existing actions
-            const existing = element.querySelector('.folder-actions');
-            if (existing) existing.remove();
-            
-            // Add actions
-            const actions = document.createElement('div');
-            actions.className = 'folder-actions';
-            
-            // Create edit button
-            const editBtn = document.createElement('button');
-            editBtn.className = 'folder-icon-btn folder-icon-btn-edit';
-            editBtn.title = 'Edit folder';
-            editBtn.textContent = '✏️';
-            editBtn.setAttribute('data-folder', folder);
-            editBtn.style.pointerEvents = 'auto';
-            
-            // Create delete button
-            const deleteBtn = document.createElement('button');
-            deleteBtn.className = 'folder-icon-btn folder-icon-btn-delete';
-            deleteBtn.title = 'Delete folder';
-            deleteBtn.textContent = '🗑️';
-            deleteBtn.setAttribute('data-folder', folder);
-            deleteBtn.style.pointerEvents = 'auto';
-            
-            actions.appendChild(editBtn);
-            actions.appendChild(deleteBtn);
-            element.appendChild(actions);
-            
-            console.log('Added folder actions for:', folder);
-        }
 
-        function hideFolderActions(element) {
-            const actions = element.querySelector('.folder-actions');
-            if (actions) actions.remove();
-        }
-
-        function showNoteFolderActions(element, folder) {
-            if (folder === 'default') return;
-            
-            // Remove any existing actions
-            const existing = element.querySelector('.folder-actions');
-            if (existing) existing.remove();
-            
-            // Add actions
-            const actions = document.createElement('div');
-            actions.className = 'folder-actions';
-            
-            // Create edit button
-            const editBtn = document.createElement('button');
-            editBtn.className = 'folder-icon-btn folder-icon-btn-edit';
-            editBtn.title = 'Edit folder';
-            editBtn.textContent = '✏️';
-            editBtn.setAttribute('data-folder', folder);
-            editBtn.style.pointerEvents = 'auto';
-            
-            // Create delete button
-            const deleteBtn = document.createElement('button');
-            deleteBtn.className = 'folder-icon-btn folder-icon-btn-delete';
-            deleteBtn.title = 'Delete folder';
-            deleteBtn.textContent = '🗑️';
-            deleteBtn.setAttribute('data-folder', folder);
-            deleteBtn.style.pointerEvents = 'auto';
-            
-            actions.appendChild(editBtn);
-            actions.appendChild(deleteBtn);
-            element.appendChild(actions);
-            
-            console.log('Added note folder actions for:', folder);
-        }
-
-        function hideNoteFolderActions(element) {
-            const actions = element.querySelector('.folder-actions');
-            if (actions) actions.remove();
-        }
-
-        function switchTaskFolder(folder) {
+        function switchTaskFolder(folder, event) {
+            if (event && event.target.closest('.folder-actions')) {
+                return;
+            }
             currentTaskFolder = folder;
             renderTaskFolders();
             renderTasks();
         }
 
-        function switchNoteFolder(folder) {
+        function switchNoteFolder(folder, event) {
+            if (event && event.target.closest('.folder-actions')) {
+                return;
+            }
             currentNoteFolder = folder;
             renderNoteFolders();
             renderNotes();
