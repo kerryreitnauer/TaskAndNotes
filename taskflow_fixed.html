@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow - Notes & Tasks</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 15px;
+            min-height: 100vh;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1rem;
+        }
+
+        .app-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+            min-height: 500px;
+        }
+
+        .tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.1);
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px 15px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            color: #666;
+            border: none;
+            background: none;
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .folder-bar {
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .folder-tabs {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            flex: 1;
+        }
+
+        .folder-tab {
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.7);
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.3s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .folder-tab.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .folder-tab:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .folder-actions {
+            display: none;
+            gap: 3px;
+        }
+
+        .folder-tab:hover .folder-actions {
+            display: flex;
+        }
+
+        .folder-icon-btn {
+            width: 18px;
+            height: 18px;
+            border: none;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 10px;
+            transition: all 0.3s ease;
+            margin-left: 2px;
+        }
+
+        .folder-icon-btn-edit {
+            background: #28a745;
+            color: white;
+        }
+
+        .folder-icon-btn-edit:hover {
+            background: #218838;
+            transform: scale(1.1);
+        }
+
+        .folder-icon-btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .folder-icon-btn-delete:hover {
+            background: #c82333;
+            transform: scale(1.1);
+        }
+
+        .folder-edit-input {
+            padding: 4px 8px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            background: white;
+            min-width: 80px;
+        }
+
+        .add-folder-btn {
+            padding: 6px 12px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .add-folder-btn:hover {
+            background: #218838;
+            transform: translateY(-1px);
+        }
+
+        .folder-input {
+            padding: 6px 10px;
+            border: 2px solid #e1e5e9;
+            border-radius: 15px;
+            font-size: 13px;
+            width: 150px;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"], textarea, select {
+            flex: 1;
+            padding: 10px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            min-width: 180px;
+        }
+
+        input[type="text"]:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea {
+            min-height: 80px;
+            resize: vertical;
+            width: 100%;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #666;
+            border: 2px solid #e1e5e9;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+            border-color: #adb5bd;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+            color: white;
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+        }
+
+        .btn-edit {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            padding: 8px 12px;
+            font-size: 14px;
+            margin-right: 8px;
+        }
+
+        .btn-edit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 8px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            align-items: center;
+        }
+
+        .item:hover .item-actions {
+            opacity: 1;
+        }
+
+        .icon-btn {
+            width: 28px;
+            height: 28px;
+            border: none;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .icon-btn-edit {
+            background: #28a745;
+            color: white;
+        }
+
+        .icon-btn-edit:hover {
+            background: #218838;
+            transform: scale(1.1);
+        }
+
+        .icon-btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .icon-btn-delete:hover {
+            background: #c82333;
+            transform: scale(1.1);
+        }
+
+        .edit-form {
+            margin-top: 10px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+        }
+
+        .edit-form input, .edit-form textarea, .edit-form select {
+            margin-bottom: 8px;
+        }
+
+        .edit-form .btn-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .edit-form .btn-group .btn {
+            flex: 1;
+            padding: 8px 15px;
+            font-size: 13px;
+        }
+
+        .items-list {
+            margin-top: 15px;
+        }
+
+        .item {
+            background: white;
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+            border-left: 3px solid #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 6px;
+            gap: 10px;
+        }
+
+        .item-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #333;
+            flex: 1;
+            line-height: 1.3;
+        }
+
+        .item-meta {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .priority-badge {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .priority-high {
+            background: #ffe6e6;
+            color: #d63384;
+        }
+
+        .priority-medium {
+            background: #fff3cd;
+            color: #f57c00;
+        }
+
+        .priority-low {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .item-content {
+            color: #666;
+            line-height: 1.4;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .item-date {
+            font-size: 0.8rem;
+            color: #888;
+            font-style: italic;
+        }
+
+        .task-item {
+            border-left-color: #28a745;
+        }
+
+        .task-item.completed {
+            opacity: 0.7;
+            border-left-color: #6c757d;
+        }
+
+        .task-item.completed .item-title {
+            text-decoration: line-through;
+        }
+
+        .note-item {
+            border-left-color: #ffc107;
+        }
+
+        .checkbox {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            cursor: pointer;
+        }
+
+        .task-checkbox {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #888;
+        }
+
+        .empty-state h3 {
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+            color: #666;
+        }
+
+        .search-container {
+            margin-bottom: 15px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .filters {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 6px 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 15px;
+            background: white;
+            color: #666;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 8px;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .content {
+                padding: 15px;
+            }
+
+            .input-container {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                margin-bottom: 8px;
+            }
+
+            .item-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .item-meta {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .tab {
+                padding: 10px 8px;
+                font-size: 0.9rem;
+            }
+
+            .item {
+                padding: 10px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>TaskFlow</h1>
+            <p>Your personal productivity companion</p>
+        </div>
+
+        <div class="app-container">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('tasks')">Tasks</button>
+                <button class="tab" onclick="switchTab('notes')">Notes</button>
+            </div>
+
+            <div class="content">
+                <!-- Tasks Section -->
+                <div id="tasks" class="section active">
+                    <div class="folder-bar">
+                        <div class="folder-tabs" id="taskFolders">
+                            <button class="folder-tab active" onclick="switchTaskFolder('default')">
+                                General
+                            </button>
+                        </div>
+                        <input type="text" class="folder-input" id="newTaskFolder" placeholder="New folder..." style="display: none;">
+                        <button class="add-folder-btn" id="addTaskFolderBtn" onclick="toggleTaskFolderInput()">+ Folder</button>
+                    </div>
+
+                    <div class="input-group">
+                        <div class="input-container">
+                            <input type="text" id="taskInput" placeholder="What needs to be done?" />
+                            <select id="taskPriority">
+                                <option value="low">Low Priority</option>
+                                <option value="medium">Medium Priority</option>
+                                <option value="high">High Priority</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="addTask()">Add Task</button>
+                        </div>
+                    </div>
+
+                    <div class="search-container">
+                        <input type="text" class="search-input" id="taskSearch" placeholder="Search tasks..." onkeyup="filterTasks()" />
+                    </div>
+
+                    <div class="filters">
+                        <button class="filter-btn active" onclick="setTaskFilter('all')">All</button>
+                        <button class="filter-btn" onclick="setTaskFilter('active')">Active</button>
+                        <button class="filter-btn" onclick="setTaskFilter('completed')">Completed</button>
+                        <button class="filter-btn" onclick="setTaskFilter('high')">High Priority</button>
+                    </div>
+
+                    <div class="items-list" id="tasksList">
+                        <div class="empty-state">
+                            <h3>No tasks yet</h3>
+                            <p>Add your first task above to get started!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notes Section -->
+                <div id="notes" class="section">
+                    <div class="folder-bar">
+                        <div class="folder-tabs" id="noteFolders">
+                            <button class="folder-tab active" onclick="switchNoteFolder('default')">
+                                General
+                            </button>
+                        </div>
+                        <input type="text" class="folder-input" id="newNoteFolder" placeholder="New folder..." style="display: none;">
+                        <button class="add-folder-btn" id="addNoteFolderBtn" onclick="toggleNoteFolderInput()">+ Folder</button>
+                    </div>
+
+                    <div class="input-group">
+                        <div class="input-container">
+                            <input type="text" id="noteTitle" placeholder="Note title..." />
+                            <button class="btn btn-primary" onclick="addNote()">Add Note</button>
+                        </div>
+                        <textarea id="noteContent" placeholder="Write your note here..."></textarea>
+                    </div>
+
+                    <div class="search-container">
+                        <input type="text" class="search-input" id="noteSearch" placeholder="Search notes..." onkeyup="filterNotes()" />
+                    </div>
+
+                    <div class="items-list" id="notesList">
+                        <div class="empty-state">
+                            <h3>No notes yet</h3>
+                            <p>Create your first note above to capture your thoughts!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Application state - using variables instead of localStorage for artifact compatibility
+        let tasks = {};
+        let notes = {};
+        let taskFolders = ['default'];
+        let noteFolders = ['default'];
+        let currentTaskFolder = 'default';
+        let currentNoteFolder = 'default';
+        let currentTaskFilter = 'all';
+
+        // Initialize folders if they don't exist
+        if (!tasks.default) tasks.default = [];
+        if (!notes.default) notes.default = [];
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            renderTaskFolders();
+            renderNoteFolders();
+            renderTasks();
+            renderNotes();
+            
+            // Add event delegation for dynamically created folder action buttons
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('folder-icon-btn-edit')) {
+                    e.stopPropagation();
+                    const folder = e.target.getAttribute('data-folder');
+                    
+                    if (e.target.closest('#taskFolders')) {
+                        editTaskFolder(folder, e);
+                    } else if (e.target.closest('#noteFolders')) {
+                        editNoteFolder(folder, e);
+                    }
+                } else if (e.target.classList.contains('folder-icon-btn-delete')) {
+                    e.stopPropagation();
+                    const folder = e.target.getAttribute('data-folder');
+                    
+                    if (e.target.closest('#taskFolders')) {
+                        deleteTaskFolder(folder, e);
+                    } else if (e.target.closest('#noteFolders')) {
+                        deleteNoteFolder(folder, e);
+                    }
+                }
+            });
+        });
+
+        // Folder functions
+        function renderTaskFolders() {
+            const container = document.getElementById('taskFolders');
+            container.innerHTML = taskFolders.map(folder => `
+                <button class="folder-tab ${folder === currentTaskFolder ? 'active' : ''}" onclick="switchTaskFolder('${folder}')" onmouseenter="showFolderActions(this, '${folder}')" onmouseleave="hideFolderActions(this)">
+                    <span>${folder === 'default' ? 'General' : folder}</span>
+                </button>
+            `).join('');
+        }
+
+        function renderNoteFolders() {
+            const container = document.getElementById('noteFolders');
+            container.innerHTML = noteFolders.map(folder => `
+                <button class="folder-tab ${folder === currentNoteFolder ? 'active' : ''}" onclick="switchNoteFolder('${folder}')" onmouseenter="showNoteFolderActions(this, '${folder}')" onmouseleave="hideNoteFolderActions(this)">
+                    <span>${folder === 'default' ? 'General' : folder}</span>
+                </button>
+            `).join('');
+        }
+
+        function showFolderActions(element, folder) {
+            if (folder === 'default') return;
+            
+            // Remove any existing actions
+            const existing = element.querySelector('.folder-actions');
+            if (existing) existing.remove();
+            
+            // Add actions
+            const actions = document.createElement('div');
+            actions.className = 'folder-actions';
+            
+            // Create edit button
+            const editBtn = document.createElement('button');
+            editBtn.className = 'folder-icon-btn folder-icon-btn-edit';
+            editBtn.title = 'Edit folder';
+            editBtn.textContent = '✏️';
+            editBtn.setAttribute('data-folder', folder);
+            editBtn.style.pointerEvents = 'auto';
+            
+            // Create delete button
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'folder-icon-btn folder-icon-btn-delete';
+            deleteBtn.title = 'Delete folder';
+            deleteBtn.textContent = '🗑️';
+            deleteBtn.setAttribute('data-folder', folder);
+            deleteBtn.style.pointerEvents = 'auto';
+            
+            actions.appendChild(editBtn);
+            actions.appendChild(deleteBtn);
+            element.appendChild(actions);
+            
+            console.log('Added folder actions for:', folder);
+        }
+
+        function hideFolderActions(element) {
+            const actions = element.querySelector('.folder-actions');
+            if (actions) actions.remove();
+        }
+
+        function showNoteFolderActions(element, folder) {
+            if (folder === 'default') return;
+            
+            // Remove any existing actions
+            const existing = element.querySelector('.folder-actions');
+            if (existing) existing.remove();
+            
+            // Add actions
+            const actions = document.createElement('div');
+            actions.className = 'folder-actions';
+            
+            // Create edit button
+            const editBtn = document.createElement('button');
+            editBtn.className = 'folder-icon-btn folder-icon-btn-edit';
+            editBtn.title = 'Edit folder';
+            editBtn.textContent = '✏️';
+            editBtn.setAttribute('data-folder', folder);
+            editBtn.style.pointerEvents = 'auto';
+            
+            // Create delete button
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'folder-icon-btn folder-icon-btn-delete';
+            deleteBtn.title = 'Delete folder';
+            deleteBtn.textContent = '🗑️';
+            deleteBtn.setAttribute('data-folder', folder);
+            deleteBtn.style.pointerEvents = 'auto';
+            
+            actions.appendChild(editBtn);
+            actions.appendChild(deleteBtn);
+            element.appendChild(actions);
+            
+            console.log('Added note folder actions for:', folder);
+        }
+
+        function hideNoteFolderActions(element) {
+            const actions = element.querySelector('.folder-actions');
+            if (actions) actions.remove();
+        }
+
+        function switchTaskFolder(folder) {
+            currentTaskFolder = folder;
+            renderTaskFolders();
+            renderTasks();
+        }
+
+        function switchNoteFolder(folder) {
+            currentNoteFolder = folder;
+            renderNoteFolders();
+            renderNotes();
+        }
+
+        function deleteTaskFolder(folder, event) {
+            event.stopPropagation();
+            if (folder === 'default') return;
+            
+            if (confirm(`Delete folder "${folder}" and all its tasks?`)) {
+                taskFolders = taskFolders.filter(f => f !== folder);
+                delete tasks[folder];
+                
+                if (currentTaskFolder === folder) {
+                    switchTaskFolder('default');
+                } else {
+                    renderTaskFolders();
+                }
+            }
+        }
+
+        function deleteNoteFolder(folder, event) {
+            event.stopPropagation();
+            if (folder === 'default') return;
+            
+            if (confirm(`Delete folder "${folder}" and all its notes?`)) {
+                noteFolders = noteFolders.filter(f => f !== folder);
+                delete notes[folder];
+                
+                if (currentNoteFolder === folder) {
+                    switchNoteFolder('default');
+                } else {
+                    renderNoteFolders();
+                }
+            }
+        }
+
+        function toggleTaskFolderInput() {
+            const input = document.getElementById('newTaskFolder');
+            const btn = document.getElementById('addTaskFolderBtn');
+            
+            if (input.style.display === 'none') {
+                input.style.display = 'block';
+                input.focus();
+                btn.textContent = 'Cancel';
+                btn.onclick = cancelTaskFolderInput;
+            } else {
+                const folderName = input.value.trim();
+                if (folderName && !taskFolders.includes(folderName)) {
+                    taskFolders.push(folderName);
+                    tasks[folderName] = [];
+                    switchTaskFolder(folderName);
+                }
+                cancelTaskFolderInput();
+            }
+        }
+
+        function toggleNoteFolderInput() {
+            const input = document.getElementById('newNoteFolder');
+            const btn = document.getElementById('addNoteFolderBtn');
+            
+            if (input.style.display === 'none') {
+                input.style.display = 'block';
+                input.focus();
+                btn.textContent = 'Cancel';
+                btn.onclick = cancelNoteFolderInput;
+            } else {
+                const folderName = input.value.trim();
+                if (folderName && !noteFolders.includes(folderName)) {
+                    noteFolders.push(folderName);
+                    notes[folderName] = [];
+                    switchNoteFolder(folderName);
+                }
+                cancelNoteFolderInput();
+            }
+        }
+
+        function cancelTaskFolderInput() {
+            const input = document.getElementById('newTaskFolder');
+            const btn = document.getElementById('addTaskFolderBtn');
+            input.style.display = 'none';
+            input.value = '';
+            btn.textContent = '+ Folder';
+            btn.onclick = toggleTaskFolderInput;
+        }
+
+        function cancelNoteFolderInput() {
+            const input = document.getElementById('newNoteFolder');
+            const btn = document.getElementById('addNoteFolderBtn');
+            input.style.display = 'none';
+            input.value = '';
+            btn.textContent = '+ Folder';
+            btn.onclick = toggleNoteFolderInput;
+        }
+
+        function editTaskFolder(folder, event) {
+            event.stopPropagation();
+            if (folder === 'default') return;
+            
+            const newName = prompt('Enter new folder name:', folder);
+            if (newName && newName.trim() && newName !== folder && !taskFolders.includes(newName.trim())) {
+                const trimmedName = newName.trim();
+                const folderIndex = taskFolders.indexOf(folder);
+                if (folderIndex !== -1) {
+                    taskFolders[folderIndex] = trimmedName;
+                }
+                
+                tasks[trimmedName] = tasks[folder] || [];
+                delete tasks[folder];
+                
+                if (currentTaskFolder === folder) {
+                    currentTaskFolder = trimmedName;
+                }
+                
+                renderTaskFolders();
+            }
+        }
+
+        function editNoteFolder(folder, event) {
+            event.stopPropagation();
+            if (folder === 'default') return;
+            
+            const newName = prompt('Enter new folder name:', folder);
+            if (newName && newName.trim() && newName !== folder && !noteFolders.includes(newName.trim())) {
+                const trimmedName = newName.trim();
+                const folderIndex = noteFolders.indexOf(folder);
+                if (folderIndex !== -1) {
+                    noteFolders[folderIndex] = trimmedName;
+                }
+                
+                notes[trimmedName] = notes[folder] || [];
+                delete notes[folder];
+                
+                if (currentNoteFolder === folder) {
+                    currentNoteFolder = trimmedName;
+                }
+                
+                renderNoteFolders();
+            }
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.section').forEach(section => section.classList.remove('active'));
+            
+            document.querySelector(`[onclick="switchTab('${tabName}')"]`).classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        // Task functions
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const priority = document.getElementById('taskPriority');
+            
+            if (!input.value.trim()) return;
+
+            if (!tasks[currentTaskFolder]) tasks[currentTaskFolder] = [];
+
+            const task = {
+                id: Date.now(),
+                title: input.value.trim(),
+                priority: priority.value,
+                completed: false,
+                createdAt: new Date().toISOString(),
+                editing: false
+            };
+
+            tasks[currentTaskFolder].unshift(task);
+            renderTasks();
+            
+            input.value = '';
+            priority.value = 'low';
+        }
+
+        function toggleTask(id) {
+            const task = tasks[currentTaskFolder].find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                renderTasks();
+            }
+        }
+
+        function deleteTask(id) {
+            tasks[currentTaskFolder] = tasks[currentTaskFolder].filter(t => t.id !== id);
+            renderTasks();
+        }
+
+        function editTask(id) {
+            tasks[currentTaskFolder].forEach(task => task.editing = false);
+            const task = tasks[currentTaskFolder].find(t => t.id === id);
+            if (task) {
+                task.editing = true;
+                renderTasks();
+            }
+        }
+
+        function saveTaskEdit(id) {
+            const task = tasks[currentTaskFolder].find(t => t.id === id);
+            if (task) {
+                const titleInput = document.getElementById(`edit-task-title-${id}`);
+                const prioritySelect = document.getElementById(`edit-task-priority-${id}`);
+                
+                if (titleInput.value.trim()) {
+                    task.title = titleInput.value.trim();
+                    task.priority = prioritySelect.value;
+                    task.editing = false;
+                    renderTasks();
+                }
+            }
+        }
+
+        function cancelTaskEdit(id) {
+            const task = tasks[currentTaskFolder].find(t => t.id === id);
+            if (task) {
+                task.editing = false;
+                renderTasks();
+            }
+        }
+
+        function setTaskFilter(filter) {
+            currentTaskFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`[onclick="setTaskFilter('${filter}')"]`).classList.add('active');
+            renderTasks();
+        }
+
+        function filterTasks() {
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('tasksList');
+            const searchTerm = document.getElementById('taskSearch').value.toLowerCase();
+            const currentTasks = tasks[currentTaskFolder] || [];
+            
+            let filteredTasks = currentTasks.filter(task => {
+                const matchesSearch = task.title.toLowerCase().includes(searchTerm);
+                
+                switch(currentTaskFilter) {
+                    case 'active': return !task.completed && matchesSearch;
+                    case 'completed': return task.completed && matchesSearch;
+                    case 'high': return task.priority === 'high' && matchesSearch;
+                    default: return matchesSearch;
+                }
+            });
+
+            if (filteredTasks.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h3>${searchTerm ? 'No matching tasks' : 'No tasks yet'}</h3>
+                        <p>${searchTerm ? 'Try adjusting your search or filters' : 'Add your first task above to get started!'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filteredTasks.map(task => `
+                <div class="item task-item ${task.completed ? 'completed' : ''}">
+                    <div class="item-header">
+                        <div class="task-checkbox">
+                            <input type="checkbox" class="checkbox" ${task.completed ? 'checked' : ''} 
+                                   onchange="toggleTask(${task.id})">
+                            <div class="item-title">${task.title}</div>
+                        </div>
+                        <div class="item-meta">
+                            <span class="priority-badge priority-${task.priority}">${task.priority}</span>
+                            <div class="item-actions">
+                                <button class="icon-btn icon-btn-edit" onclick="editTask(${task.id})" title="Edit task">✏️</button>
+                                <button class="icon-btn icon-btn-delete" onclick="deleteTask(${task.id})" title="Delete task">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                    ${task.editing ? `
+                        <div class="edit-form">
+                            <input type="text" id="edit-task-title-${task.id}" value="${task.title}" placeholder="Task title...">
+                            <select id="edit-task-priority-${task.id}">
+                                <option value="low" ${task.priority === 'low' ? 'selected' : ''}>Low Priority</option>
+                                <option value="medium" ${task.priority === 'medium' ? 'selected' : ''}>Medium Priority</option>
+                                <option value="high" ${task.priority === 'high' ? 'selected' : ''}>High Priority</option>
+                            </select>
+                            <div class="btn-group">
+                                <button class="btn btn-primary" onclick="saveTaskEdit(${task.id})">Save</button>
+                                <button class="btn btn-secondary" onclick="cancelTaskEdit(${task.id})">Cancel</button>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        // Note functions
+        function addNote() {
+            const titleInput = document.getElementById('noteTitle');
+            const contentInput = document.getElementById('noteContent');
+            
+            if (!titleInput.value.trim() && !contentInput.value.trim()) return;
+
+            if (!notes[currentNoteFolder]) notes[currentNoteFolder] = [];
+
+            const note = {
+                id: Date.now(),
+                title: titleInput.value.trim() || 'Untitled Note',
+                content: contentInput.value.trim(),
+                createdAt: new Date().toISOString(),
+                editing: false
+            };
+
+            notes[currentNoteFolder].unshift(note);
+            renderNotes();
+            
+            titleInput.value = '';
+            contentInput.value = '';
+        }
+
+        function deleteNote(id) {
+            notes[currentNoteFolder] = notes[currentNoteFolder].filter(n => n.id !== id);
+            renderNotes();
+        }
+
+        function editNote(id) {
+            notes[currentNoteFolder].forEach(note => note.editing = false);
+            const note = notes[currentNoteFolder].find(n => n.id === id);
+            if (note) {
+                note.editing = true;
+                renderNotes();
+            }
+        }
+
+        function saveNoteEdit(id) {
+            const note = notes[currentNoteFolder].find(n => n.id === id);
+            if (note) {
+                const titleInput = document.getElementById(`edit-note-title-${id}`);
+                const contentInput = document.getElementById(`edit-note-content-${id}`);
+                
+                if (titleInput.value.trim() || contentInput.value.trim()) {
+                    note.title = titleInput.value.trim() || 'Untitled Note';
+                    note.content = contentInput.value.trim();
+                    note.editing = false;
+                    renderNotes();
+                }
+            }
+        }
+
+        function cancelNoteEdit(id) {
+            const note = notes[currentNoteFolder].find(n => n.id === id);
+            if (note) {
+                note.editing = false;
+                renderNotes();
+            }
+        }
+
+        function filterNotes() {
+            renderNotes();
+        }
+
+        function renderNotes() {
+            const container = document.getElementById('notesList');
+            const searchTerm = document.getElementById('noteSearch').value.toLowerCase();
+            const currentNotes = notes[currentNoteFolder] || [];
+            
+            let filteredNotes = currentNotes.filter(note => 
+                note.title.toLowerCase().includes(searchTerm) || 
+                note.content.toLowerCase().includes(searchTerm)
+            );
+
+            if (filteredNotes.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h3>${searchTerm ? 'No matching notes' : 'No notes yet'}</h3>
+                        <p>${searchTerm ? 'Try adjusting your search term' : 'Create your first note above to capture your thoughts!'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filteredNotes.map(note => `
+                <div class="item note-item">
+                    <div class="item-header">
+                        <div class="item-title">${note.title}</div>
+                        <div class="item-meta">
+                            <div class="item-actions">
+                                <button class="icon-btn icon-btn-edit" onclick="editNote(${note.id})" title="Edit note">✏️</button>
+                                <button class="icon-btn icon-btn-delete" onclick="deleteNote(${note.id})" title="Delete note">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="item-content">${note.content}</div>
+                    ${note.editing ? `
+                        <div class="edit-form">
+                            <input type="text" id="edit-note-title-${note.id}" value="${note.title}" placeholder="Note title...">
+                            <textarea id="edit-note-content-${note.id}" placeholder="Note content...">${note.content}</textarea>
+                            <div class="btn-group">
+                                <button class="btn btn-primary" onclick="saveNoteEdit(${note.id})">Save</button>
+                                <button class="btn btn-secondary" onclick="cancelNoteEdit(${note.id})">Cancel</button>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.target.id === 'taskInput') {
+                addTask();
+            }
+            if (e.key === 'Enter' && e.ctrlKey && e.target.id === 'noteContent') {
+                addNote();
+            }
+            if (e.key === 'Enter' && e.target.id === 'newTaskFolder') {
+                toggleTaskFolderInput();
+            }
+            if (e.key === 'Enter' && e.target.id === 'newNoteFolder') {
+                toggleNoteFolderInput();
+            }
+            if (e.key === 'Escape') {
+                if (document.getElementById('newTaskFolder').style.display !== 'none') {
+                    cancelTaskFolderInput();
+                }
+                if (document.getElementById('newNoteFolder').style.display !== 'none') {
+                    cancelNoteFolderInput();
+                }
+            }
+        });
+
+        // Handle task input enter key
+        document.getElementById('taskInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+    </script>
+</body>
+</html>
+                
