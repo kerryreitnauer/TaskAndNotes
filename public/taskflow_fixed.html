@@ -666,27 +666,36 @@
     </div>
 
     <script>
-        // Application state - using variables instead of localStorage for artifact compatibility
+        // Application state - will be populated from the server
         let tasks = {};
         let notes = {};
-        let taskFolders = ['default'];
-        let noteFolders = ['default'];
+        let taskFolders = [];
+        let noteFolders = [];
         let currentTaskFolder = 'default';
         let currentNoteFolder = 'default';
         let currentTaskFilter = 'all';
 
-        // Initialize folders if they don't exist
-        if (!tasks.default) tasks.default = [];
-        if (!notes.default) notes.default = [];
-
         // Initialize app
         document.addEventListener('DOMContentLoaded', function() {
-            renderTaskFolders();
-            renderNoteFolders();
-            renderTasks();
-            renderNotes();
+            // Fetch initial data from the server
+            fetch('/api/data')
+                .then(response => response.json())
+                .then(serverData => {
+                    // Populate frontend state with server data
+                    tasks = serverData.tasks || { 'default': [] };
+                    notes = serverData.notes || { 'default': [] };
+                    taskFolders = serverData.taskFolders || ['default'];
+                    noteFolders = serverData.noteFolders || ['default'];
+
+                    // Now render everything
+                    renderTaskFolders();
+                    renderNoteFolders();
+                    renderTasks();
+                    renderNotes();
+                })
+                .catch(error => console.error('Error fetching initial data:', error));
             
-            // Add event delegation for dynamically created folder action buttons
+            // Add event delegation for folder action buttons
             document.addEventListener('click', function(e) {
                 if (e.target.classList.contains('folder-icon-btn-edit')) {
                     e.stopPropagation();
@@ -742,7 +751,7 @@
         }
 
 
-        function switchTaskFolder(folder, event) {
+        async function deleteTaskFolder(folder, event) {
             if (event && event.target.closest('.folder-actions')) {
                 return;
             }
@@ -765,13 +774,28 @@
             if (folder === 'default') return;
             
             if (confirm(`Delete folder "${folder}" and all its tasks?`)) {
-                taskFolders = taskFolders.filter(f => f !== folder);
-                delete tasks[folder];
-                
-                if (currentTaskFolder === folder) {
-                    switchTaskFolder('default');
-                } else {
-                    renderTaskFolders();
+                try {
+                    const response = await fetch(`/api/taskFolders/${encodeURIComponent(folder)}`, {
+                        method: 'DELETE'
+                    });
+                    if (!response.ok) {
+                        throw new Error('Failed to delete folder');
+                    }
+                    // Refetch data to update UI
+                    const dataResponse = await fetch('/api/data');
+                    const serverData = await dataResponse.json();
+                    tasks = serverData.tasks;
+                    taskFolders = serverData.taskFolders;
+
+                    if (currentTaskFolder === folder) {
+                        switchTaskFolder('default');
+                    } else {
+                        renderTaskFolders();
+                        renderTasks(); // In case the current folder's tasks changed
+                    }
+                } catch (error) {
+                    console.error('Error deleting folder:', error);
+                    alert('Error deleting folder.');
                 }
             }
         }
@@ -792,7 +816,7 @@
             }
         }
 
-        function toggleTaskFolderInput() {
+        async function toggleTaskFolderInput() {
             const input = document.getElementById('newTaskFolder');
             const btn = document.getElementById('addTaskFolderBtn');
             
@@ -804,9 +828,22 @@
             } else {
                 const folderName = input.value.trim();
                 if (folderName && !taskFolders.includes(folderName)) {
-                    taskFolders.push(folderName);
-                    tasks[folderName] = [];
-                    switchTaskFolder(folderName);
+                    try {
+                        const response = await fetch('/api/taskFolders', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ name: folderName })
+                        });
+                        if (!response.ok) throw new Error('Failed to add folder');
+
+                        const newFolder = await response.json();
+                        taskFolders.push(newFolder.name);
+                        tasks[newFolder.name] = [];
+                        switchTaskFolder(newFolder.name);
+                    } catch (error) {
+                        console.error('Error adding folder:', error);
+                        alert('Error adding folder.');
+                    }
                 }
                 cancelTaskFolderInput();
             }
@@ -906,16 +943,13 @@
         }
 
         // Task functions
-        function addTask() {
+        async function addTask() {
             const input = document.getElementById('taskInput');
             const priority = document.getElementById('taskPriority');
             
             if (!input.value.trim()) return;
 
-            if (!tasks[currentTaskFolder]) tasks[currentTaskFolder] = [];
-
             const task = {
-                id: Date.now(),
                 title: input.value.trim(),
                 priority: priority.value,
                 completed: false,
@@ -923,11 +957,25 @@
                 editing: false
             };
 
-            tasks[currentTaskFolder].unshift(task);
-            renderTasks();
-            
-            input.value = '';
-            priority.value = 'low';
+            try {
+                const response = await fetch('/api/tasks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ folder: currentTaskFolder, task: task })
+                });
+                if (!response.ok) throw new Error('Failed to add task');
+
+                const newTask = await response.json();
+                if (!tasks[currentTaskFolder]) tasks[currentTaskFolder] = [];
+                tasks[currentTaskFolder].unshift(newTask);
+                renderTasks();
+
+                input.value = '';
+                priority.value = 'low';
+            } catch (error) {
+                console.error('Error adding task:', error);
+                alert('Error adding task.');
+            }
         }
 
         function toggleTask(id) {
@@ -938,9 +986,19 @@
             }
         }
 
-        function deleteTask(id) {
-            tasks[currentTaskFolder] = tasks[currentTaskFolder].filter(t => t.id !== id);
-            renderTasks();
+        async function deleteTask(id) {
+            try {
+                const response = await fetch(`/api/tasks/${currentTaskFolder}/${id}`, {
+                    method: 'DELETE'
+                });
+                if (!response.ok) throw new Error('Failed to delete task');
+
+                tasks[currentTaskFolder] = tasks[currentTaskFolder].filter(t => t.id !== id);
+                renderTasks();
+            } catch (error) {
+                console.error('Error deleting task:', error);
+                alert('Error deleting task.');
+            }
         }
 
         function editTask(id) {
